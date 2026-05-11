@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ポーカーBB管理</title>
+
+  <style>
+    body{
+      font-family:sans-serif;
+      background:#121212;
+      color:white;
+      margin:0;
+      padding:20px;
+    }
+
+    h1,h2{
+      text-align:center;
+    }
+
+    .box{
+      background:#1e1e1e;
+      padding:20px;
+      border-radius:15px;
+      margin-bottom:20px;
+    }
+
+    input{
+      padding:12px;
+      margin:5px;
+      border:none;
+      border-radius:10px;
+      width:140px;
+      font-size:16px;
+    }
+
+    button{
+      padding:12px 16px;
+      border:none;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:bold;
+      margin:5px;
+    }
+
+    .add-btn{
+      background:#00c853;
+      color:white;
+    }
+
+    .delete-btn{
+      background:#ff5252;
+      color:white;
+    }
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+      margin-top:15px;
+    }
+
+    th,td{
+      border-bottom:1px solid #333;
+      padding:12px;
+      text-align:center;
+    }
+
+    .plus{
+      color:#00e676;
+      font-weight:bold;
+    }
+
+    .minus{
+      color:#ff5252;
+      font-weight:bold;
+    }
+
+    @media(max-width:600px){
+
+      input{
+        width:100%;
+        box-sizing:border-box;
+      }
+
+      button{
+        width:100%;
+      }
+
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>♠ ポーカーBB管理 ♠</h1>
+
+  <div class="box">
+
+    <input
+      type="text"
+      id="name"
+      placeholder="名前">
+
+    <input
+      type="number"
+      id="money"
+      placeholder="収支(BB)">
+
+    <button
+      class="add-btn"
+      onclick="addResult()">
+
+      追加
+
+    </button>
+
+  </div>
+
+  <div class="box">
+
+    <h2>ランキング</h2>
+
+    <table>
+
+      <thead>
+
+        <tr>
+          <th>順位</th>
+          <th>名前</th>
+          <th>合計BB</th>
+          <th>削除</th>
+        </tr>
+
+      </thead>
+
+      <tbody id="ranking"></tbody>
+
+    </table>
+
+  </div>
+
+  <div class="box">
+
+    <h2>戦績履歴</h2>
+
+    <table>
+
+      <thead>
+
+        <tr>
+          <th>日時</th>
+          <th>名前</th>
+          <th>収支</th>
+        </tr>
+
+      </thead>
+
+      <tbody id="history"></tbody>
+
+    </table>
+
+  </div>
+
+  <script>
+
+    let players =
+      JSON.parse(localStorage.getItem("players")) || {};
+
+    let history =
+      JSON.parse(localStorage.getItem("history")) || [];
+
+    function saveData(){
+
+      localStorage.setItem(
+        "players",
+        JSON.stringify(players)
+      );
+
+      localStorage.setItem(
+        "history",
+        JSON.stringify(history)
+      );
+    }
+
+    function addResult(){
+
+      const name =
+        document.getElementById("name").value;
+
+      const money =
+        Number(document.getElementById("money").value);
+
+      if(!name || !money){
+
+        alert("入力してください");
+
+        return;
+      }
+
+      if(!players[name]){
+
+        players[name] = 0;
+      }
+
+      players[name] += money;
+
+      const now = new Date();
+
+      history.unshift({
+
+        date: now.toLocaleString(),
+        name: name,
+        money: money
+
+      });
+
+      saveData();
+
+      render();
+
+      document.getElementById("name").value = "";
+
+      document.getElementById("money").value = "";
+    }
+
+    function deletePlayer(name){
+
+      if(confirm(name + " を削除しますか？")){
+
+        delete players[name];
+
+        saveData();
+
+        render();
+      }
+    }
+
+    function render(){
+
+      const ranking =
+        document.getElementById("ranking");
+
+      const historyTable =
+        document.getElementById("history");
+
+      ranking.innerHTML = "";
+
+      historyTable.innerHTML = "";
+
+      const sorted =
+        Object.entries(players)
+        .sort((a,b)=>b[1]-a[1]);
+
+      sorted.forEach((player,index)=>{
+
+        const tr =
+          document.createElement("tr");
+
+        const moneyClass =
+          player[1] >= 0 ? "plus" : "minus";
+
+        tr.innerHTML = `
+          <td>${index + 1}</td>
+
+          <td>${player[0]}</td>
+
+          <td class="${moneyClass}">
+            ${player[1].toLocaleString()} BB
+          </td>
+
+          <td>
+
+            <button
+              class="delete-btn"
+              onclick="deletePlayer('${player[0]}')">
+
+              削除
+
+            </button>
+
+          </td>
+        `;
+
+        ranking.appendChild(tr);
+
+      });
+
+      history.forEach((item)=>{
+
+        const tr =
+          document.createElement("tr");
+
+        const moneyClass =
+          item.money >= 0 ? "plus" : "minus";
+
+        tr.innerHTML = `
+          <td>${item.date}</td>
+
+          <td>${item.name}</td>
+
+          <td class="${moneyClass}">
+            ${item.money.toLocaleString()} BB
+          </td>
+        `;
+
+        historyTable.appendChild(tr);
+
+      });
+
+    }
+
+    render();
+
+  </script>
+
+</body>
+</html>
